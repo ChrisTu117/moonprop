@@ -1,0 +1,81 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ChrisTu117/moonprop/if97"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn b23_pressure(Double) -> Double
+
+pub fn b23_temperature(Double) -> Double
+
+pub let p_crit : Double
+
+pub fn props_pt(Double, Double) -> State raise If97Error
+
+pub fn psat(Double) -> Double
+
+pub let r_water : Double
+
+pub fn region1(Double, Double) -> State
+
+pub fn region2(Double, Double) -> State
+
+pub fn region2_metastable(Double, Double) -> State
+
+pub fn region3(Double, Double) -> State
+
+pub fn region3_pt(Double, Double) -> State raise If97Error
+
+pub fn region5(Double, Double) -> State
+
+pub fn region_pt(Double, Double) -> Region raise If97Error
+
+pub let rho_crit : Double
+
+pub fn saturation_pressure(Double) -> Double raise If97Error
+
+pub fn saturation_temperature(Double) -> Double raise If97Error
+
+pub let t_crit : Double
+
+pub fn tsat(Double) -> Double
+
+// Errors
+#derive(@debug.Debug)
+pub suberror If97Error {
+  OutOfRange(String)
+  NoConvergence(String)
+}
+pub fn If97Error::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Region {
+  Region1
+  Region2
+  Region3
+  Region4
+  Region5
+}
+pub impl Show for Region
+
+#derive(@debug.Debug)
+pub(all) struct State {
+  region : Region
+  p : Double
+  t : Double
+  rho : Double
+  v : Double
+  h : Double
+  u : Double
+  s : Double
+  cp : Double
+  cv : Double
+  w : Double
+}
+
+// Type aliases
+
+// Traits
