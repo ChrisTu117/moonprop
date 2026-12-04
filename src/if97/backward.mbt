@@ -47,6 +47,10 @@ pub fn b2bc_enthalpy(p : Double) -> Double {
 }
 
 ///|
+/// Saturation pressure (MPa) where the B2bc line starts, Section 6.3.
+let b2bc_p_sat : Double = 6.5467
+
+///|
 /// Region 2 temperature (K) from pressure `p` (MPa) and specific enthalpy `h`
 /// (kJ/kg), backward equations (22) to (24). The subregion is 2a for
 /// p <= 4 MPa, otherwise 2b or 2c depending on the B2bc line, Eq. (21).
@@ -55,7 +59,10 @@ pub fn region2_t_ph(p : Double, h : Double) -> Double {
   let eta = h / 2000.0
   if p <= 4.0 {
     backward_sum(p, eta - 2.1, bw2a_ph_i, bw2a_ph_j, bw2a_ph_n)
-  } else if h >= b2bc_enthalpy(p) {
+  } else if p <= b2bc_p_sat || h >= b2bc_enthalpy(p) {
+    // The B2bc line starts on the saturation line at 6.54670 MPa
+    // (Section 6.3); below that pressure all of region 2 above 4 MPa is 2b.
+    // (Eq. (21) has no real solution below n5 = 4.5258 MPa.)
     backward_sum(p - 2.0, eta - 2.6, bw2b_ph_i, bw2b_ph_j, bw2b_ph_n)
   } else {
     backward_sum(p + 25.0, eta - 1.8, bw2c_ph_i, bw2c_ph_j, bw2c_ph_n)
