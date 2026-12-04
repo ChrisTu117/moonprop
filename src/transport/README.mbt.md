@@ -1,7 +1,8 @@
-# `transport`: viscosity and thermal conductivity of water and steam
+# `transport`: viscosity, thermal conductivity and surface tension of water
 
 Industrial forms of IAPWS R12-08 (viscosity) and IAPWS R15-11 (thermal
-conductivity), with thermodynamic properties from `@if97`. The code blocks
+conductivity), with thermodynamic properties from `@if97`, and IAPWS
+R1-76(2014) (surface tension). The code blocks
 in this file are compiled and run by `moon test`.
 
 ```mbt check

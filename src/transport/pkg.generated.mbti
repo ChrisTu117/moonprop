@@ -8,6 +8,8 @@ import {
 // Values
 pub fn conductivity_terms(@if97.State, critical? : Bool) -> Conductivity
 
+pub fn surface_tension(Double) -> Double raise @if97.If97Error
+
 pub fn thermal_conductivity(@if97.State) -> Double raise @if97.If97Error
 
 pub fn thermal_conductivity_pt(Double, Double) -> Double raise @if97.If97Error

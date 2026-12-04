@@ -47,6 +47,7 @@ transport-property releases with IF97 properties:
 | `viscosity(rho, t)`, `viscosity_pt(p, t)` | Viscosity, Pa·s | IAPWS R12-08, Eq. (10) with μ₂ = 1 (Section 3) |
 | `thermal_conductivity(state)`, `thermal_conductivity_pt(p, t)` | Thermal conductivity, W/(m·K), with critical enhancement | IAPWS R15-11, Section 3 |
 | `conductivity_terms(state)` | λ₀, λ₁, λ₂, correlation length and Z(y) | IAPWS R15-11, Eqs. (16)–(20) |
+| `surface_tension(t)` | Surface tension against saturated vapor, N/m, 248.15 K to 647.096 K | IAPWS R1-76(2014) |
 
 Both cover the IF97 range up to 1073.15 K and region 5 up to 1173.15 K.
 Viscosity leaves out the critical enhancement μ₂, as Section 3 of R12-08
@@ -65,8 +66,7 @@ temperatures from 273.15 K to 1073.15 K, except region 3; there they raise
 `OutOfRange` for now.
 
 **Not yet included** (planned): (p, h) and (p, s) in region 3 and region 5;
-the (h, s) backward equations; the region 3 backward equations v(p, T);
-surface tension; other fluids.
+the (h, s) backward equations; the region 3 backward equations v(p, T); other fluids.
 
 ## How it is verified
 
@@ -109,14 +109,16 @@ native):
    conductivity within 0.1 % (largest 0.049 %); 0.1 % is our own bound.
    With NIST's densities, our viscosity formula agrees within the 0.0051 %
    the release states for leaving out μ₂, at all 318 points where that
-   statement applies.
+   statement applies. Surface tension: all 75 rows of Table 1 of R1-76,
+   both the values calculated from the equation (to the two printed
+   decimals) and the measured values, within their stated uncertainty.
 
 The coefficients and the verification values are not typed by hand:
 [`tools/extract_if97.py`](tools/extract_if97.py) extracts them from the
 text of the IAPWS release (likewise
 [`tools/extract_visc.py`](tools/extract_visc.py) and
-[`tools/extract_thcond.py`](tools/extract_thcond.py) for the transport
-releases), and [`tools/gen_nist.py`](tools/gen_nist.py) and
+[`tools/extract_thcond.py`](tools/extract_thcond.py) and
+[`tools/extract_surf.py`](tools/extract_surf.py) for the other releases), and [`tools/gen_nist.py`](tools/gen_nist.py) and
 [`tools/gen_nist_transport.py`](tools/gen_nist_transport.py) fetch the
 NIST data. Both record their sources.
 
@@ -164,6 +166,8 @@ computed with NIST (IAPWS-95) values.
 - IAPWS R15-11, Release on the IAPWS Formulation 2011 for the Thermal
   Conductivity of Ordinary Water Substance,
   <https://iapws.org/technical-guidance/release/ThCond>.
+- IAPWS R1-76(2014), Revised Release on Surface Tension of Ordinary Water
+  Substance, <https://iapws.org/technical-guidance/release/Surf-H2O>.
 - NIST Chemistry WebBook, SRD 69, Thermophysical Properties of Fluid
   Systems, <https://webbook.nist.gov/chemistry/fluid/>.
 
