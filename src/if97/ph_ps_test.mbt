@@ -22,6 +22,14 @@ test "props_ph and props_ps invert props_pt in regions 1 and 2" {
       if (a.t - t).abs() > 1.0e-9 * t || (b.t - t).abs() > 1.0e-9 * t {
         fail("p = \{p}, T = \{t}: T(p,h) = \{a.t}, T(p,s) = \{b.t}")
       }
+      // The returned state matches the input h and s to about 1e-12.
+      let eh = (a.h - st.h).abs() /
+        (if st.h.abs() > 1.0 { st.h.abs() } else { 1.0 })
+      let es = (b.s - st.s).abs() /
+        (if st.s.abs() > 1.0 { st.s.abs() } else { 1.0 })
+      if eh > 1.0e-12 || es > 1.0e-12 {
+        fail("p = \{p}, T = \{t}: relative h error \{eh}, s error \{es}")
+      }
       n = n + 1
     }
   }
