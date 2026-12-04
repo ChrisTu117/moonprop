@@ -68,7 +68,7 @@ pub fn tsat(Double) -> Double
 
 // Errors
 #derive(@debug.Debug)
-pub suberror If97Error {
+pub(all) suberror If97Error {
   OutOfRange(String)
   NoConvergence(String)
 }

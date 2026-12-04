@@ -54,7 +54,7 @@ pub impl Show for Region with fn output(self, logger) {
 /// Errors raised for inputs outside the range of validity of IAPWS-IF97, or
 /// when an iterative solution fails.
 #derive(Debug)
-pub suberror If97Error {
+pub(all) suberror If97Error {
   OutOfRange(String)
   NoConvergence(String)
 }
