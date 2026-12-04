@@ -10,6 +10,10 @@ pub fn b23_pressure(Double) -> Double
 
 pub fn b23_temperature(Double) -> Double
 
+pub fn b2bc_enthalpy(Double) -> Double
+
+pub fn b2bc_pressure(Double) -> Double
+
 pub let p_crit : Double
 
 pub fn props_pt(Double, Double) -> State raise If97Error
@@ -20,9 +24,17 @@ pub let r_water : Double
 
 pub fn region1(Double, Double) -> State
 
+pub fn region1_t_ph(Double, Double) -> Double
+
+pub fn region1_t_ps(Double, Double) -> Double
+
 pub fn region2(Double, Double) -> State
 
 pub fn region2_metastable(Double, Double) -> State
+
+pub fn region2_t_ph(Double, Double) -> Double
+
+pub fn region2_t_ps(Double, Double) -> Double
 
 pub fn region3(Double, Double) -> State
 

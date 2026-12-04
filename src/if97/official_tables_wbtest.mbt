@@ -115,3 +115,68 @@ test "Section 4: B23 check point" {
   check9("B23 p(T)", b23_pressure(t), p)
   check9("B23 T(p)", b23_temperature(p), t)
 }
+
+///|
+test "Table 7: region 1 backward T(p,h)" {
+  let pts = [(3.0, 500.0), (80.0, 500.0), (80.0, 1500.0)]
+  for k in 0..<3 {
+    let (p, h) = pts[k]
+    check9("Table 7 p = \{p} h = \{h}", region1_t_ph(p, h), table7[k])
+  }
+}
+
+///|
+test "Table 9: region 1 backward T(p,s)" {
+  let pts = [(3.0, 0.5), (80.0, 0.5), (80.0, 3.0)]
+  for k in 0..<3 {
+    let (p, s) = pts[k]
+    check9("Table 9 p = \{p} s = \{s}", region1_t_ps(p, s), table9[k])
+  }
+}
+
+///|
+test "Table 24: region 2 backward T(p,h)" {
+  let pts = [
+    (0.001, 3000.0),
+    (3.0, 3000.0),
+    (3.0, 4000.0),
+    (5.0, 3500.0),
+    (5.0, 4000.0),
+    (25.0, 3500.0),
+    (40.0, 2700.0),
+    (60.0, 2700.0),
+    (60.0, 3200.0),
+  ]
+  for k in 0..<9 {
+    let (p, h) = pts[k]
+    check9("Table 24 p = \{p} h = \{h}", region2_t_ph(p, h), table24[k])
+  }
+}
+
+///|
+test "Table 29: region 2 backward T(p,s)" {
+  let pts = [
+    (0.1, 7.5),
+    (0.1, 8.0),
+    (2.5, 8.0),
+    (8.0, 6.0),
+    (8.0, 7.5),
+    (90.0, 6.0),
+    (20.0, 5.75),
+    (80.0, 5.25),
+    (80.0, 5.75),
+  ]
+  for k in 0..<9 {
+    let (p, s) = pts[k]
+    check9("Table 29 p = \{p} s = \{s}", region2_t_ps(p, s), table29[k])
+  }
+}
+
+///|
+test "Section 6.3: B2bc check point" {
+  // The release prints h to ten digits here.
+  let p = b2bc_check[0]
+  let h = b2bc_check[1]
+  assert_true((b2bc_pressure(h) - p).abs() < 1.0e-6)
+  assert_true((b2bc_enthalpy(p) - h).abs() < 1.0e-6)
+}

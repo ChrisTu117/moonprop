@@ -54,5 +54,31 @@ let table42 : FixedArray[Double] = [
 ]
 
 ///|
+/// Table 7: region 1 T(p,h) in K at (3 MPa, 500 kJ/kg), (80, 500), (80, 1500).
+let table7 : FixedArray[Double] = [0.391798509e3, 0.378108626e3, 0.611041229e3]
+
+///|
+/// Table 9: region 1 T(p,s) in K at (3 MPa, 0.5 kJ/(kg K)), (80, 0.5), (80, 3).
+let table9 : FixedArray[Double] = [0.307842258e3, 0.309979785e3, 0.565899909e3]
+
+///|
+/// Table 24: region 2 T(p,h) in K; three points each for 2a, 2b, 2c.
+let table24 : FixedArray[Double] = [
+  0.534433241e3, 0.575373370e3, 0.101077577e4, 0.801299102e3, 0.101531583e4, 0.875279054e3,
+  0.743056411e3, 0.791137067e3, 0.882756860e3,
+]
+
+///|
+/// Table 29: region 2 T(p,s) in K; three points each for 2a, 2b, 2c.
+let table29 : FixedArray[Double] = [
+  0.399517097e3, 0.514127081e3, 0.103984917e4, 0.600484040e3, 0.106495556e4, 0.103801126e4,
+  0.697992849e3, 0.854011484e3, 0.949017998e3,
+]
+
+///|
+/// Section 6.3: B2bc check point (p in MPa, h in kJ/kg).
+let b2bc_check : FixedArray[Double] = [0.100000000e3, 0.3516004323e4]
+
+///|
 /// Section 4: B23 check point (T in K, p in MPa).
 let b23_check : FixedArray[Double] = [0.623150000e3, 0.165291643e2]
