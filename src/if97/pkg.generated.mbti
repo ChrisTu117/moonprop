@@ -16,6 +16,10 @@ pub fn b2bc_pressure(Double) -> Double
 
 pub let p_crit : Double
 
+pub fn props_ph(Double, Double) -> State raise If97Error
+
+pub fn props_ps(Double, Double) -> State raise If97Error
+
 pub fn props_pt(Double, Double) -> State raise If97Error
 
 pub fn psat(Double) -> Double
@@ -95,6 +99,7 @@ pub(all) struct State {
   cp : Double
   cv : Double
   w : Double
+  quality : Double?
 }
 
 // Type aliases
