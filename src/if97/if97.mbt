@@ -63,6 +63,15 @@ pub suberror If97Error {
 pub extend If97Error with @debug.Debug::{to_repr}
 
 ///|
+pub impl Show for If97Error with fn output(self, logger) {
+  match self {
+    OutOfRange(msg) => logger.write_string("IAPWS-IF97 out of range: \{msg}")
+    NoConvergence(msg) =>
+      logger.write_string("IAPWS-IF97 no convergence: \{msg}")
+  }
+}
+
+///|
 /// Thermodynamic state of a single phase.
 #derive(Debug)
 pub(all) struct State {
@@ -539,7 +548,17 @@ fn region3_pressure(rho : Double, t : Double) -> Double {
 /// liquid-like or supercritical state downward from the highest density of
 /// region 3.
 fn region3_density(p : Double, t : Double) -> Double raise If97Error {
-  let vapor = t < t_crit && p < psat(t)
+  region3_density_on(p, t, t < t_crit && p < psat(t))
+}
+
+///|
+/// Density in region 3 on the vapor branch (`vapor` true) or on the liquid or
+/// supercritical branch.
+fn region3_density_on(
+  p : Double,
+  t : Double,
+  vapor : Bool,
+) -> Double raise If97Error {
   let mut lo = 0.0
   let mut hi = 0.0
   if vapor {
@@ -599,4 +618,54 @@ fn region3_density(p : Double, t : Double) -> Double raise If97Error {
     }
   }
   0.5 * (lo + hi)
+}
+
+// ---------------------------------------------------------------------------
+// Saturated states
+
+///|
+fn check_saturation_t(t : Double) -> Unit raise If97Error {
+  if !(t >= 273.15 && t < t_crit) {
+    raise OutOfRange("saturation: T = \{t} K is outside 273.15..647.096 K")
+  }
+}
+
+///|
+/// Saturated liquid at temperature `t` (K), 273.15 K <= T < 647.096 K: region 1
+/// at the saturation pressure of Eq. (30) up to 623.15 K, region 3 above.
+pub fn saturated_liquid(t : Double) -> State raise If97Error {
+  check_saturation_t(t)
+  let p = psat(t)
+  if t <= 623.15 {
+    region1(p, t)
+  } else {
+    region3(region3_density_on(p, t, false), t)
+  }
+}
+
+///|
+/// Saturated vapor at temperature `t` (K), 273.15 K <= T < 647.096 K: region 2
+/// at the saturation pressure of Eq. (30) up to 623.15 K, region 3 above.
+pub fn saturated_vapor(t : Double) -> State raise If97Error {
+  check_saturation_t(t)
+  let p = psat(t)
+  if t <= 623.15 {
+    region2(p, t)
+  } else {
+    region3(region3_density_on(p, t, true), t)
+  }
+}
+
+///|
+/// Saturated liquid at pressure `p` (MPa), from the saturation temperature of
+/// Eq. (31).
+pub fn saturated_liquid_p(p : Double) -> State raise If97Error {
+  saturated_liquid(saturation_temperature(p))
+}
+
+///|
+/// Saturated vapor at pressure `p` (MPa), from the saturation temperature of
+/// Eq. (31).
+pub fn saturated_vapor_p(p : Double) -> State raise If97Error {
+  saturated_vapor(saturation_temperature(p))
 }

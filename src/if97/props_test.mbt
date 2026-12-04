@@ -208,3 +208,49 @@ test "Table 43: consistency at the region 2/5 boundary" {
   )
   check_table43("regions 2/5", m, [0.012, 0.096, 0.074, 0.142, 0.087, 0.046])
 }
+
+///|
+test "saturated states on both sides of 623.15 K" {
+  for t in [300.0, 450.0, 623.0, 623.3, 640.0, 647.0] {
+    let l = @if97.saturated_liquid(t)
+    let v = @if97.saturated_vapor(t)
+    let ps = @if97.psat(t)
+    assert_true(l.rho > v.rho)
+    assert_true(rel(l.p, ps) < 1.0e-12)
+    assert_true(rel(v.p, ps) < 1.0e-12)
+  }
+  assert_true(raises(() => @if97.saturated_liquid(647.096) |> ignore))
+  assert_true(raises(() => @if97.saturated_vapor(270.0) |> ignore))
+}
+
+///|
+/// Largest |g_liquid - g_vapor| (kJ/kg) over `n` evenly spaced temperatures.
+fn max_dg(t0 : Double, t1 : Double, n : Int32) -> Double raise {
+  let mut m = 0.0
+  for k in 0..<=n {
+    let t = t0 + (t1 - t0) * k.to_double() / n.to_double()
+    let l = @if97.saturated_liquid(t)
+    let v = @if97.saturated_vapor(t)
+    let dg = (l.h - t * l.s - (v.h - t * v.s)).abs()
+    if dg > m {
+      m = dg
+    }
+  }
+  m
+}
+
+///|
+test "Table 44: Gibbs energy inconsistency on the saturation line" {
+  // Table 44 prints the largest difference in g between the liquid and
+  // vapor equations at the saturation pressure of Eq. (30): 0.012 kJ/kg
+  // from 273.16 K to 623.15 K (Eqs. (7) and (15)) and 0.002 kJ/kg from
+  // 623.15 K to the critical point (Eq. (28) on both branches).
+  let low = max_dg(273.16, 623.15, 3000)
+  let high = max_dg(623.15 + 1.0e-6, 647.096 - 1.0e-6, 3000)
+  if (low - 0.012).abs() > 0.0005 {
+    fail("below 623.15 K: max dg \{low}, Table 44 gives 0.012")
+  }
+  if (high - 0.002).abs() > 0.0005 {
+    fail("above 623.15 K: max dg \{high}, Table 44 gives 0.002")
+  }
+}

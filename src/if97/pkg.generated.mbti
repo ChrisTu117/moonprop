@@ -34,6 +34,14 @@ pub fn region_pt(Double, Double) -> Region raise If97Error
 
 pub let rho_crit : Double
 
+pub fn saturated_liquid(Double) -> State raise If97Error
+
+pub fn saturated_liquid_p(Double) -> State raise If97Error
+
+pub fn saturated_vapor(Double) -> State raise If97Error
+
+pub fn saturated_vapor_p(Double) -> State raise If97Error
+
 pub fn saturation_pressure(Double) -> Double raise If97Error
 
 pub fn saturation_temperature(Double) -> Double raise If97Error
@@ -49,6 +57,7 @@ pub suberror If97Error {
   NoConvergence(String)
 }
 pub fn If97Error::to_repr(Self) -> @debug.Repr
+pub impl Show for If97Error
 
 // Types and methods
 #derive(Eq, @debug.Debug)

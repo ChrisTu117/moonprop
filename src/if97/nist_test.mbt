@@ -116,8 +116,11 @@ test "single-phase properties agree with IAPWS-95 (NIST) within the IF97 uncerta
     worst[2] = if dw > worst[2] { dw } else { worst[2] }
     checked = checked + 1
   }
-  // Guard against the filters above silently skipping everything.
-  assert_true(checked >= 300)
+  // The README states the number of points and the largest differences.
+  assert_eq(checked, 357)
+  assert_true(worst[0] >= 0.00035 && worst[0] < 0.00037) // v 0.036 %
+  assert_true(worst[1] >= 0.0035 && worst[1] < 0.0037) // cp 0.36 %
+  assert_true(worst[2] >= 0.0032 && worst[2] < 0.0034) // w 0.33 %
 }
 
 ///|
@@ -145,17 +148,16 @@ test "enthalpy and entropy agree with IAPWS-95 (NIST)" {
     }
     checked = checked + 1
   }
-  assert_true(checked >= 300)
+  assert_eq(checked, 357)
 }
 
 ///|
 test "saturation pressure agrees with IAPWS-95 (NIST) within Fig. 6" {
   // Fig. 6 bounds the uncertainty of Eq. (30) by 0.05 % at most.
+  assert_eq(nist_saturation.length(), 601)
   for pt in nist_saturation {
     let (t, p) = pt
-    if t < 273.15 {
-      continue
-    }
+    assert_true(t >= 273.15)
     let ps = @if97.psat(t)
     if ((ps - p) / p).abs() > 0.0005 {
       fail("psat at T = \{t} K: IF97 \{ps}, IAPWS-95 \{p}")
