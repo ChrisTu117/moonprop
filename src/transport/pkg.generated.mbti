@@ -6,6 +6,12 @@ import {
 }
 
 // Values
+pub fn conductivity_terms(@if97.State, critical? : Bool) -> Conductivity
+
+pub fn thermal_conductivity(@if97.State) -> Double raise @if97.If97Error
+
+pub fn thermal_conductivity_pt(Double, Double) -> Double raise @if97.If97Error
+
 pub fn viscosity(Double, Double) -> Double
 
 pub fn viscosity_pt(Double, Double) -> Double raise @if97.If97Error
@@ -13,6 +19,14 @@ pub fn viscosity_pt(Double, Double) -> Double raise @if97.If97Error
 // Errors
 
 // Types and methods
+pub(all) struct Conductivity {
+  lambda0 : Double
+  lambda1 : Double
+  lambda2 : Double
+  xi : Double
+  z : Double
+  mu : Double
+}
 
 // Type aliases
 
