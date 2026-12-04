@@ -66,6 +66,42 @@ test "boiling point at 1 atm and saturation pressure at 200 °C" {
 }
 ```
 
+## From pressure and entropy or enthalpy
+
+```mbt check
+///|
+test "turbine exit after isentropic expansion to 10 kPa" {
+  let inlet = @if97.props_pt(10.0, 773.15)
+  let exit = @if97.props_ps(0.01, inlet.s) // p in MPa, s in kJ/(kg K)
+  inspect(
+    exit.region,
+    content=(
+      #|Region4
+    ),
+  )
+  inspect(
+    @math.round(exit.quality.unwrap() * 10000.0) / 10000.0,
+    content=(
+      #|0.7934
+    ),
+  )
+  inspect(
+    @math.round(exit.h * 100.0) / 100.0,
+    content=(
+      #|2089.64
+    ),
+  ) // kJ/kg
+  // Back to the inlet temperature from (p, h)
+  let back = @if97.props_ph(10.0, inlet.h)
+  inspect(
+    @math.round(back.t * 1000.0) / 1000.0,
+    content=(
+      #|773.15
+    ),
+  ) // K
+}
+```
+
 ## Out-of-range input raises an error
 
 ```mbt check
