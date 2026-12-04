@@ -4,20 +4,23 @@ official release text and write them as MoonBit source.
 Nothing in the generated files is typed by hand: every coefficient and every
 check value comes from the text of the IAPWS document.
 
-Input: the output of `pdftotext -raw IF97-Rev.pdf IF97-Rev.txt`, where
-IF97-Rev.pdf is "Revised Release on the IAPWS Industrial Formulation 1997 for
+Input: IF97-Rev.pdf, which is "Revised Release on the IAPWS Industrial Formulation 1997 for
 the Thermodynamic Properties of Water and Steam", IAPWS R7-97(2012), free to
 download from https://iapws.org/technical-guidance/release/IF97-Rev .
 The PDF itself is not part of this repository.
 
-Usage:
-  pdftotext -raw IF97-Rev.pdf /tmp/IF97-Rev.txt
-  python3 tools/extract_if97.py /tmp/IF97-Rev.txt
+Usage (needs pdftotext from poppler-utils):
+  python3 tools/extract_if97.py IF97-Rev.pdf
+
+The script reads the PDF text twice: `pdftotext -raw`, which keeps most
+tables in reading order, and `pdftotext -layout`, which is needed for the
+tables that -raw splits into columns (Tables 6, 21 and 22).
 
 Writes src/if97/coeffs.mbt and src/if97/official_tables_data_wbtest.mbt.
 """
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,11 +47,11 @@ def normalize(text):
 
 
 def table_body(text, name):
-    m = re.search(r"^" + re.escape(name) + r"\.", text, re.M)
+    m = re.search(r"^\s*" + re.escape(name) + r"\.", text, re.M)
     if not m:
         sys.exit(f"{name} not found")
     rest = text[m.end():]
-    end = re.search(r"^Table \d+\.", rest, re.M)
+    end = re.search(r"^\s*Table \d+\.", rest, re.M)
     return rest[: end.start()] if end else rest[:6000]
 
 
@@ -99,13 +102,18 @@ def mbt_doubles(xs):
     return "[\n" + "".join(f"  {x},\n" for x in xs) + "]"
 
 
+def mbt_reals(xs):
+    return "[" + ", ".join(str(float(x)) for x in xs) + "]"
+
+
 def mbt_ints(xs):
     return "[" + ", ".join(str(int(x)) for x in xs) + "]"
 
 
 def main():
-    raw = open(sys.argv[1], encoding="utf-8").read()
-    t = normalize(raw)
+    pdf = sys.argv[1]
+    t = normalize(subprocess.run(["pdftotext", "-raw", pdf, "-"], capture_output=True, text=True, check=True).stdout)
+    lay = normalize(subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True, check=True).stdout)
 
     t1 = coeff_table(t, "Table 1", 5, 0)
     t2 = coeff_table(t, "Table 2", 34, 2)
@@ -164,6 +172,37 @@ def main():
     emit("r5_j", "Table 38: region 5 residual part, exponents J.", mbt_ints([r[1] for r in t38]))
     emit("r5_n", "Table 38: region 5 residual part, coefficients n.", mbt_doubles([r[2] for r in t38]))
 
+    # Backward equations.
+    t6 = coeff_table(lay, "Table 6", 20, 2)
+    t8 = coeff_table(t, "Table 8", 20, 2)
+    t19 = coeff_table(t, "Table 19", 5, 0)
+    t20 = coeff_table(t, "Table 20", 34, 2)
+    t21 = coeff_table(lay, "Table 21", 38, 2)
+    t22 = coeff_table(lay, "Table 22", 23, 2)
+    t25 = coeff_table(t, "Table 25", 46, 2)
+    t26 = coeff_table(t, "Table 26", 44, 2)
+    t27 = coeff_table(t, "Table 27", 30, 2)
+    for name, tab, doc in [
+        ("bw1_ph", t6, "Table 6: region 1 backward T(p,h), Eq. (11)"),
+        ("bw1_ps", t8, "Table 8: region 1 backward T(p,s), Eq. (13)"),
+        ("bw2a_ph", t20, "Table 20: subregion 2a backward T(p,h), Eq. (22)"),
+        ("bw2b_ph", t21, "Table 21: subregion 2b backward T(p,h), Eq. (23)"),
+        ("bw2c_ph", t22, "Table 22: subregion 2c backward T(p,h), Eq. (24)"),
+        ("bw2b_ps", t26, "Table 26: subregion 2b backward T(p,s), Eq. (26)"),
+        ("bw2c_ps", t27, "Table 27: subregion 2c backward T(p,s), Eq. (27)"),
+    ]:
+        emit(name + "_i", doc + ", exponents I.", mbt_ints([r[0] for r in tab]))
+        emit(name + "_j", doc + ", exponents J.", mbt_ints([r[1] for r in tab]))
+        emit(name + "_n", doc + ", coefficients n.", mbt_doubles([r[2] for r in tab]))
+    # Table 25 has fractional exponents I.
+    lines.append("///|")
+    lines.append("/// Table 25: subregion 2a backward T(p,s), Eq. (25), exponents I (fractional).")
+    lines.append("let bw2a_ps_i : FixedArray[Double] = " + mbt_reals([r[0] for r in t25]))
+    lines.append("")
+    emit("bw2a_ps_j", "Table 25: subregion 2a backward T(p,s), Eq. (25), exponents J.", mbt_ints([r[1] for r in t25]))
+    emit("bw2a_ps_n", "Table 25: subregion 2a backward T(p,s), Eq. (25), coefficients n.", mbt_doubles([r[2] for r in t25]))
+    emit("b2bc_n", "Table 19: B2bc boundary equation, n1..n5.", mbt_doubles([r[0] for r in t19]))
+
     with open(os.path.join(ROOT, "src/if97/coeffs.mbt"), "w") as f:
         f.write("\n".join(lines))
 
@@ -176,6 +215,13 @@ def main():
     t35 = values(t, "Table 35", 3)
     t36 = values(t, "Table 36", 3)
     t42 = values(t, "Table 42", 18)
+    t7 = values(t, "Table 7", 3)
+    t9 = values(t, "Table 9", 3)
+    t24 = values(t, "Table 24", 9)
+    t29 = values(t, "Table 29", 9)
+    b2bc = re.search(r"p = " + VALUE + r"\s*MPa\s*,\s*h = (0\.\d{3} \d{3} \d{3} \d)\s*x\s*10(-?\d+)", table_body(t, "Table 19"))
+    if not b2bc:
+        sys.exit("B2bc check point not found")
     b23 = re.search(r"T = " + VALUE + r"\s*K\s*,\s*p = " + VALUE + r"\s*MPa", table_body(t, "Table 1"))
     if not b23:
         sys.exit("B23 check point not found")
@@ -201,6 +247,11 @@ def main():
     emit_table("table35", "Table 35: saturation pressure (MPa) at 300, 500, 600 K.", t35)
     emit_table("table36", "Table 36: saturation temperature (K) at 0.1, 1, 10 MPa.", t36)
     emit_table("table42", "Table 42: region 5 at (1500 K, 0.5 MPa), (1500 K, 30 MPa), (2000 K, 30 MPa); rows v, h, u, s, cp, w.", t42)
+    emit_table("table7", "Table 7: region 1 T(p,h) in K at (3 MPa, 500 kJ/kg), (80, 500), (80, 1500).", t7)
+    emit_table("table9", "Table 9: region 1 T(p,s) in K at (3 MPa, 0.5 kJ/(kg K)), (80, 0.5), (80, 3).", t9)
+    emit_table("table24", "Table 24: region 2 T(p,h) in K; three points each for 2a, 2b, 2c.", t24)
+    emit_table("table29", "Table 29: region 2 T(p,s) in K; three points each for 2a, 2b, 2c.", t29)
+    emit_table("b2bc_check", "Section 6.3: B2bc check point (p in MPa, h in kJ/kg).", [to_float(None, b2bc.group(1), b2bc.group(2)), to_float(None, b2bc.group(3), b2bc.group(4))])
     emit_table("b23_check", "Section 4: B23 check point (T in K, p in MPa).", [to_float(None, b23.group(1), b23.group(2)), to_float(None, b23.group(3), b23.group(4))])
 
     with open(os.path.join(ROOT, "src/if97/official_tables_data_wbtest.mbt"), "w") as f:

@@ -30,10 +30,11 @@ fn main {
     // 1: turbine inlet
     let s1 = @if97.props_pt(p_high, t_boiler)
     // 2: turbine outlet, wet steam at p_low with the same entropy
+    let s2 = @if97.props_ps(p_low, s1.s)
+    let x2 = s2.quality.unwrap()
+    let h2 = s2.h
+    // 3: condenser outlet, saturated liquid
     let f = @if97.saturated_liquid_p(p_low)
-    let g = @if97.saturated_vapor_p(p_low)
-    let x2 = (s1.s - f.s) / (g.s - f.s)
-    let h2 = f.h + x2 * (g.h - f.h)
     // 3 -> 4: pump, liquid treated as incompressible (w = v dp)
     let w_pump = f.v * (p_high - p_low) * 1000.0
     let h4 = f.h + w_pump

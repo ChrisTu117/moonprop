@@ -27,9 +27,16 @@ Package `ChrisTu117/moonprop/if97`:
 | `saturation_pressure(t)`, `saturation_temperature(p)` | Saturation line | Eqs. (30), (31) |
 | `saturated_liquid(t)`, `saturated_vapor(t)` and `_p(p)` forms | Both phases on the saturation line, up to the critical point | Eqs. (7), (15), (28) at Eq. (30) |
 | `b23_pressure(t)`, `b23_temperature(p)` | Boundary between regions 2 and 3 | Eqs. (5), (6) |
+| `props_ph(p, h)`, `props_ps(p, s)` | All properties from pressure and enthalpy or entropy, in regions 1 and 2 and the two-phase region (with `quality`) | Sections 5.2, 6.3 |
+| `region1_t_ph`, `region1_t_ps` | Backward equations T(p, h), T(p, s), region 1 | Eqs. (11), (13) |
+| `region2_t_ph`, `region2_t_ps` | Backward equations T(p, h), T(p, s), region 2 (subregions 2a, 2b, 2c) | Eqs. (22)–(27) |
+| `b2bc_pressure(h)`, `b2bc_enthalpy(p)` | Boundary between subregions 2b and 2c | Eqs. (20), (21) |
 
 Each state gives density, specific volume, enthalpy, internal energy,
-entropy, isobaric and isochoric heat capacity and speed of sound.
+entropy, isobaric and isochoric heat capacity and speed of sound. Two-phase
+states from `props_ph` and `props_ps` are `Region4` with `quality` =
+`Some(x)`; their cp, cv and w are NaN. Single-phase states have
+`quality` = `None`.
 
 Units: p in MPa, T in K, ρ in kg/m³, h and u in kJ/kg, s, cp, cv in
 kJ/(kg·K), w in m/s.
@@ -38,9 +45,13 @@ Inputs outside the range of validity raise `If97Error::OutOfRange`
 (273.15 K ≤ T ≤ 1073.15 K with p ≤ 100 MPa, and 1073.15 K < T ≤ 2273.15 K
 with p ≤ 50 MPa).
 
-**Not yet included** (planned): the backward equations T(p, h), T(p, s)
-and the (h, s) forms; the region 3 backward equations v(p, T); viscosity,
-thermal conductivity and surface tension; other fluids.
+`props_ph` and `props_ps` cover pressures from 611.213 Pa to 100 MPa and
+temperatures from 273.15 K to 1073.15 K, except region 3; there they raise
+`OutOfRange` for now.
+
+**Not yet included** (planned): (p, h) and (p, s) in region 3 and region 5;
+the (h, s) backward equations; the region 3 backward equations v(p, T);
+viscosity, thermal conductivity and surface tension; other fluids.
 
 ## How it is verified
 
@@ -48,8 +59,10 @@ thermal conductivity and surface tension; other fluids.
 native):
 
 1. **The IAPWS computer-program verification tables.** Tables 5, 15, 18,
-   33, 35, 36 and 42 and the B23 check point of the release: every value
-   must round to exactly the nine printed digits.
+   33, 35, 36 and 42 and the B23 check point of the release, and Tables 7,
+   9, 24 and 29 for the backward equations: every value must round to
+   exactly the nine printed digits. The B2bc check point must agree to
+   1e-6.
 2. **Consistency at region boundaries.** Table 43 of the release gives the
    largest differences between neighbouring region equations along the
    1/3, 2/3 and 2/5 boundaries for v, h, cp, s, g and w. We sample 1000
@@ -57,6 +70,12 @@ native):
    three decimals. Table 44's Gibbs-energy differences on the saturation
    line (0.012 and 0.002 kJ/kg) are reproduced the same way. Both checks
    exercise the region 3 density solver.
+   The backward equations are checked against the basic equations on a
+   dense (p, T) grid: the largest temperature differences must stay
+   within those printed in the release, to their last digit (Eqs. (12), (14): 23.6 and 21.8 mK;
+   Table 23: 9.3, 9.6, 23.7 mK; Table 28: 8.8, 6.5, 19.0 mK).
+   `props_ph` and `props_ps` must recover T to 1e-9 relative over a
+   41 × 81 grid in regions 1 and 2, and the quality of a two-phase state.
 3. **An independent equation of state.** 357 single-phase points and 601
    saturation points from the NIST Chemistry WebBook, which computes
    IAPWS-95, a separate equation with different terms and coefficients.
