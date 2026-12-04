@@ -80,6 +80,10 @@ jobs:
             grep -q "$n" README.md
           done
           grep -q '40.19 %' README.md
+          for n in 890.022 0.6065; do
+            grep -q "#|$n" src/transport/README.mbt.md
+            grep -q "$n" README.md
+          done
 
       - name: Package
         run: moon package --list

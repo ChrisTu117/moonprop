@@ -6,7 +6,7 @@ Usage: python3 tools/extract_visc.py visc.pdf
 
 Source: IAPWS R12-08, Release on the IAPWS Formulation 2008 for the
 Viscosity of Ordinary Water Substance,
-https://iapws.org/technical-guidance/release/visc (PDF link "visc.download").
+https://iapws.org/technical-guidance/release/viscosity (PDF link "visc.download").
 
 Writes src/transport/visc_coeffs.mbt and
 src/transport/visc_tables_data_wbtest.mbt.
