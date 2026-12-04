@@ -99,6 +99,7 @@ pub(all) struct State {
   cp : Double
   cv : Double
   w : Double
+  kappa_t : Double
   quality : Double?
 }
 

@@ -254,3 +254,32 @@ test "Table 44: Gibbs energy inconsistency on the saturation line" {
     fail("above 623.15 K: max dg \{high}, Table 44 gives 0.002")
   }
 }
+
+///|
+test "kappa_t agrees with a finite difference of density in every region" {
+  // Tables 7 to 9 of IAPWS R15-11 check (d rho / d p)_T in regions 1 to 3
+  // to nine digits (src/transport); this also covers region 5 and the
+  // metastable-vapor equation.
+  let cases : Array[(String, (Double, Double) -> @if97.State, Double, Double)] = [
+    ("region 1", @if97.region1, 50.0, 400.0),
+    ("region 2", @if97.region2, 1.0, 600.0),
+    ("metastable", @if97.region2_metastable, 1.0, 450.0),
+    ("region 5", @if97.region5, 10.0, 1500.0),
+    (
+      "region 3",
+      (p, t) => @if97.region3_pt(p, t) catch { _ => panic() },
+      30.0,
+      680.0,
+    ),
+  ]
+  for c in cases {
+    let (name, f, p, t) = c
+    let dp = 1.0e-5 * p
+    let s = f(p, t)
+    let drho_dp = (f(p + dp, t).rho - f(p - dp, t).rho) / (2.0 * dp)
+    let fd = drho_dp / s.rho
+    if (s.kappa_t - fd).abs() > 1.0e-6 * fd.abs() {
+      fail("\{name}: kappa_t = \{s.kappa_t}, finite difference \{fd}")
+    }
+  }
+}
