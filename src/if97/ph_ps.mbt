@@ -22,8 +22,8 @@ fn check_pressure(p : Double) -> Unit raise If97Error {
 
 ///|
 /// Two-phase mixture of saturated liquid `l` and vapor `v` with vapor mass
-/// fraction `x`. Extensive properties are mass averages; cp, cv and w are
-/// not defined for a mixture and are NaN.
+/// fraction `x`. Extensive properties are mass averages; cp, cv, w and
+/// kappa_t are not defined for a mixture and are NaN.
 fn mixture(l : State, g : State, x : Double) -> State {
   let v = l.v + x * (g.v - l.v)
   let nan = @double.not_a_number
@@ -39,6 +39,7 @@ fn mixture(l : State, g : State, x : Double) -> State {
     cp: nan,
     cv: nan,
     w: nan,
+    kappa_t: nan,
     quality: Some(x),
   }
 }

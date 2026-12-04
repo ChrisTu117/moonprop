@@ -33,10 +33,26 @@ Package `ChrisTu117/moonprop/if97`:
 | `b2bc_pressure(h)`, `b2bc_enthalpy(p)` | Boundary between subregions 2b and 2c | Eqs. (20), (21) |
 
 Each state gives density, specific volume, enthalpy, internal energy,
-entropy, isobaric and isochoric heat capacity and speed of sound. Two-phase
+entropy, isobaric and isochoric heat capacity, speed of sound and
+isothermal compressibility (`kappa_t`, 1/MPa). Two-phase
 states from `props_ph` and `props_ps` are `Region4` with `quality` =
 `Some(x)`; their cp, cv and w are NaN. Single-phase states have
 `quality` = `None`.
+
+Package `ChrisTu117/moonprop/transport`, the industrial forms of the IAPWS
+transport-property releases with IF97 properties:
+
+| Function | What it computes | Reference |
+| --- | --- | --- |
+| `viscosity(rho, t)`, `viscosity_pt(p, t)` | Viscosity, Pa·s | IAPWS R12-08, Eq. (10) with μ₂ = 1 (Section 3) |
+| `thermal_conductivity(state)`, `thermal_conductivity_pt(p, t)` | Thermal conductivity, W/(m·K), with critical enhancement | IAPWS R15-11, Section 3 |
+| `conductivity_terms(state)` | λ₀, λ₁, λ₂, correlation length and Z(y) | IAPWS R15-11, Eqs. (16)–(20) |
+| `surface_tension(t)` | Surface tension against saturated vapor, N/m, 248.15 K to 647.096 K | IAPWS R1-76(2014) |
+
+Both cover the IF97 range up to 1073.15 K and region 5 up to 1173.15 K.
+Viscosity leaves out the critical enhancement μ₂, as Section 3 of R12-08
+recommends for industrial use; this changes it by more than 2 % only within
+645.91 K < T < 650.77 K and 245.8 < ρ < 405.3 kg/m³.
 
 Units: p in MPa, T in K, ρ in kg/m³, h and u in kJ/kg, s, cp, cv in
 kJ/(kg·K), w in m/s.
@@ -50,8 +66,7 @@ temperatures from 273.15 K to 1073.15 K, except region 3; there they raise
 `OutOfRange` for now.
 
 **Not yet included** (planned): (p, h) and (p, s) in region 3 and region 5;
-the (h, s) backward equations; the region 3 backward equations v(p, T);
-viscosity, thermal conductivity and surface tension; other fluids.
+the (h, s) backward equations; the region 3 backward equations v(p, T); other fluids.
 
 ## How it is verified
 
@@ -84,10 +99,28 @@ native):
    enthalpy and entropy within 0.1 % (a bound we chose; IF97 gives none).
    Largest differences found: v 0.036 %, cp 0.36 %, w 0.33 %.
 
+4. **Transport properties.** Viscosity: all 11 points of Table 4 of
+   R12-08 to the six printed decimals. Thermal conductivity: Table 4 and
+   every printed row of Tables 7 to 9 of R15-11 (regions 1, 2 and 3:
+   the conductivity, its three terms, density, both (∂ρ/∂p)_T values,
+   correlation length, cp, cv, Z(y) and viscosity) to nine digits. Against
+   the NIST WebBook, which evaluates both releases in full with IAPWS-95,
+   at 352 points: viscosity within 0.1 % (largest 0.030 %), thermal
+   conductivity within 0.1 % (largest 0.049 %); 0.1 % is our own bound.
+   With NIST's densities, our viscosity formula agrees within the 0.0051 %
+   the release states for leaving out μ₂, at all 318 points where that
+   statement applies. Surface tension: all 75 rows of Table 1 of R1-76,
+   both the values calculated from the equation (to the two printed
+   decimals) and the measured values, within their stated uncertainty.
+
 The coefficients and the verification values are not typed by hand:
 [`tools/extract_if97.py`](tools/extract_if97.py) extracts them from the
-text of the IAPWS release, and [`tools/gen_nist.py`](tools/gen_nist.py)
-fetches the NIST data. Both record their sources.
+text of the IAPWS release (likewise
+[`tools/extract_visc.py`](tools/extract_visc.py) and
+[`tools/extract_thcond.py`](tools/extract_thcond.py) and
+[`tools/extract_surf.py`](tools/extract_surf.py) for the other releases), and [`tools/gen_nist.py`](tools/gen_nist.py) and
+[`tools/gen_nist_transport.py`](tools/gen_nist_transport.py) fetch the
+NIST data. Both record their sources.
 
 ## Install
 
@@ -103,6 +136,14 @@ let s = @if97.props_pt(10.0, 773.15) // p in MPa, T in K
 gives `s.region == Region2`, `s.h` = 3375.06 kJ/kg, `s.s` = 6.5993
 kJ/(kg·K), `s.rho` = 30.476 kg/m³. More examples, all run by `moon test`:
 [src/if97/README.mbt.md](src/if97/README.mbt.md).
+
+```moonbit
+let mu = @transport.viscosity_pt(0.101325, 298.15)           // Pa s
+let k = @transport.thermal_conductivity_pt(0.101325, 298.15) // W/(m K)
+```
+
+gives μ = 890.022 μPa·s and k = 0.6065 W/(m·K) for liquid water at 1 atm
+and 25 °C: [src/transport/README.mbt.md](src/transport/README.mbt.md).
 
 ### Example program: ideal Rankine cycle
 
@@ -120,6 +161,13 @@ computed with NIST (IAPWS-95) values.
 - IAPWS R7-97(2012), Revised Release on the IAPWS Industrial Formulation
   1997 for the Thermodynamic Properties of Water and Steam,
   <https://iapws.org/technical-guidance/release/IF97-Rev>.
+- IAPWS R12-08, Release on the IAPWS Formulation 2008 for the Viscosity of
+  Ordinary Water Substance, <https://iapws.org/technical-guidance/release/viscosity>.
+- IAPWS R15-11, Release on the IAPWS Formulation 2011 for the Thermal
+  Conductivity of Ordinary Water Substance,
+  <https://iapws.org/technical-guidance/release/ThCond>.
+- IAPWS R1-76(2014), Revised Release on Surface Tension of Ordinary Water
+  Substance, <https://iapws.org/technical-guidance/release/Surf-H2O>.
 - NIST Chemistry WebBook, SRD 69, Thermophysical Properties of Fluid
   Systems, <https://webbook.nist.gov/chemistry/fluid/>.
 

@@ -54,7 +54,7 @@ pub impl Show for Region with fn output(self, logger) {
 /// Errors raised for inputs outside the range of validity of IAPWS-IF97, or
 /// when an iterative solution fails.
 #derive(Debug)
-pub suberror If97Error {
+pub(all) suberror If97Error {
   OutOfRange(String)
   NoConvergence(String)
 }
@@ -97,6 +97,8 @@ pub(all) struct State {
   cv : Double
   /// Speed of sound, m/s.
   w : Double
+  /// Isothermal compressibility -(1/v)(dv/dp) at constant T, 1/MPa.
+  kappa_t : Double
   /// Vapor mass fraction for a two-phase state (`Region4`), `None` for a
   /// single phase.
   quality : Double?
@@ -164,6 +166,9 @@ fn gibbs_state(
   let a = g_p - tau * g_pt
   let cv = r_water * (-tau * tau * g_tt + a * a / g_pp)
   let w2 = rt * 1000.0 * g_p * g_p / (a * a / (tau * tau * g_tt) - g_pp)
+  // kappa_t = -(1/v) dv/dp with v proportional to gamma_pi and
+  // d/dp = (pi/p) d/dpi (Table 3 and Table 12 of the release).
+  let kappa_t = -pi * g_pp / (g_p * p)
   {
     region,
     p,
@@ -176,6 +181,7 @@ fn gibbs_state(
     cp,
     cv,
     w: w2.sqrt(),
+    kappa_t,
     quality: None,
   }
 }
@@ -408,6 +414,7 @@ pub fn region3(rho : Double, t : Double) -> State {
   let b = 2.0 * delta * f_d + delta * delta * f_dd
   let cp = r_water * (-tau * tau * f_tt + a * a / b)
   let w2 = rt * 1000.0 * (b - a * a / (tau * tau * f_tt))
+  // dp/drho = RT (2 delta phi_delta + delta^2 phi_deltadelta), MPa m3/kg.
   {
     region: Region3,
     p,
@@ -420,6 +427,7 @@ pub fn region3(rho : Double, t : Double) -> State {
     cp,
     cv,
     w: w2.sqrt(),
+    kappa_t: 1.0 / (rho * rt * b * 1.0e-3),
     quality: None,
   }
 }
